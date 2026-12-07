@@ -38,14 +38,17 @@ services:
 
   # RustFS - S3-compatible object storage
   rustfs:
-    image: rustfs/rustfs:latest
+    image: rustfs/rustfs:1.0.7
     container_name: rustfs
     ports:
-      - "9000:9000"
+      - "9000:9000" # S3 API
+      - "9001:9001" # Web console
     environment:
-      RUSTFS_ACCESS_KEY_ID: admin
-      RUSTFS_SECRET_ACCESS_KEY: password
-    command: server --address 0.0.0.0:9000 --access-key admin --secret-key password /data
+      RUSTFS_ACCESS_KEY: admin
+      RUSTFS_SECRET_KEY: password
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
     volumes:
       - ./data/rustfs:/data
     depends_on:
@@ -54,10 +57,10 @@ services:
     networks:
       - iceberg-net
     healthcheck:
-      test: ["CMD", "curl", "http://127.0.0.1:9000/health"]
-      interval: 10s
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:9000/health"]
+      interval: 2s
       timeout: 10s
-      retries: 5
+      retries: 15
 
   # Polaris Iceberg REST Catalog (following official Apache guide)
   polaris:
@@ -90,8 +93,28 @@ services:
       retries: 10
       start_period: 10s
 
-  # Setup MinIO bucket (manual step - see README)
-  # Bucket will be created manually after MinIO starts
+  # Create the warehouse bucket in RustFS. curl signs the request with SigV4,
+  # so no separate S3 client image is needed. Re-running is safe.
+  setup-bucket:
+    image: alpine/curl
+    container_name: setup-bucket
+    depends_on:
+      rustfs:
+        condition: service_healthy
+    entrypoint: "/bin/sh"
+    command:
+      - "-c"
+      - >-
+        echo Creating RustFS bucket warehouse...;
+        code=$$(curl -s -o /dev/null -w '%{http_code}'
+        --aws-sigv4 'aws:amz:us-east-1:s3' --user admin:password
+        -X PUT http://rustfs:9000/warehouse);
+        case $$code in
+        200|409) echo Bucket setup complete.;;
+        *) echo Bucket creation failed with HTTP $$code; exit 1;;
+        esac
+    networks:
+      - iceberg-net
 
   # Setup Polaris catalog
   polaris-setup:
@@ -100,6 +123,8 @@ services:
     depends_on:
       polaris:
         condition: service_healthy
+      setup-bucket:
+        condition: service_completed_successfully
     environment:
       - CLIENT_ID=root
       - CLIENT_SECRET=s3cr3t
