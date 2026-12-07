@@ -16,12 +16,17 @@ limitations under the License. -->
 # Apache Iceberg Course - Docker Setup
 
 This Docker setup provides a complete, production-like environment for learning Apache Iceberg with:
-- **MinIO**: A Local S3-compatible object storage for table data
+- **RustFS**: A local S3-compatible object storage for table data
 - **Polaris**: Apache Iceberg REST Catalog
 - **Jupyter Notebook**: Interactive Python notebook with PySpark and Iceberg support
 - **Trino**: Distributed SQL query engine
 
 You should have found this repositories along with the course videos here (TODO LINK), please check them out if you haven't.
+
+> **Note: MinIO → RustFS.** The course videos use **MinIO** for S3-compatible storage. This repository now uses **[RustFS](https://github.com/rustfs/rustfs)** instead, a replacement that speaks the same S3 API. When you follow along with a video:
+> - Where the video shows `minio`, this environment uses `rustfs`. For example, the endpoint `http://minio:9000` is now `http://rustfs:9000`, and the data directory `./data/minio` is now `./data/rustfs`.
+> - The web console is at http://localhost:9001/rustfs/console/ instead of http://localhost:9001, and it looks different from the MinIO console.
+> - The credentials (`admin` / `password`), the `warehouse` bucket, and the table files you see are the same.
 
 ## Version Configuration
 
@@ -61,19 +66,19 @@ docker compose up -d --build
 
 3. **Access the services**:
    - **Jupyter Notebook**: http://localhost:8888 (no password) - **Start here!**
-   - **MinIO Console**: http://localhost:9001 (admin/password) - View your data
+   - **RustFS Console**: http://localhost:9001/rustfs/console/ (admin/password) - View your data
    - **Trino UI**: http://localhost:8080 (username: admin, no password)
    - **Polaris API**: http://localhost:8181
 
 4. **Open the demo notebook**:
 - Direct link: http://localhost:8888/lab/tree/work/E1.1%20-%20OpenLakehouse.ipynb
-   - Run through the cells to see Iceberg with Polaris and MinIO
+   - Run through the cells to see Iceberg with Polaris and RustFS
 
 ## Service Details
 
-### MinIO (S3-Compatible Storage)
+### RustFS (S3-Compatible Storage)
 
-MinIO provides S3-compatible object storage for Iceberg table data.
+[RustFS](https://github.com/rustfs/rustfs) provides S3-compatible object storage for Iceberg table data.
 
 **Configuration**:
 - **API Port**: 9000
@@ -81,26 +86,28 @@ MinIO provides S3-compatible object storage for Iceberg table data.
 - **Username**: admin
 - **Password**: password
 - **Bucket**: warehouse
-- **Data directory**: `./data/minio`
+- **Data directory**: `./data/rustfs`
 
 **Access the Console**:
-- URL: http://localhost:9001
+- URL: http://localhost:9001/rustfs/console/
 - Login with admin/password
 - Browse the `warehouse` bucket to see your Iceberg table files
 
+The `setup-bucket` service creates the `warehouse` bucket automatically on startup.
+
 ### Polaris Iceberg REST Catalog
 
-The Polaris catalog provides a REST API for managing Iceberg table metadata. It's configured with in-memory persistence for Catalog entries and MinIO for table metadata.
+The Polaris catalog provides a REST API for managing Iceberg table metadata. It's configured with in-memory persistence for Catalog entries and RustFS for table metadata.
 
 **Configuration**:
 - Port: 8181
 - Data directory: `./data/polaris`
-- Storage: MinIO S3 (s3://warehouse/)
+- Storage: RustFS S3 (s3://warehouse/)
 - OAuth2 credentials automatically generated on first start
 
 **Initialization**:
 The Polaris catalog is automatically initialized with:
-- S3 storage configuration pointing to MinIO
+- S3 storage configuration pointing to RustFS
 - OAuth2 credentials (root:s3cr3t defined in .env)
 
 The `polaris-setup` service runs `bootstrap-catalog.sh` on startup to configure the catalog.
@@ -158,9 +165,9 @@ The Jupyter environment comes pre-configured with:
 - Data directory: `./data/jupyter`
 
 **Catalog Configuration**:
-- The demo notebook uses the **Polaris REST catalog** with **MinIO S3 storage**
+- The demo notebook uses the **Polaris REST catalog** with **RustFS S3 storage**
 - Metadata managed by Polaris (centralized, REST API)
-- Table data stored in MinIO (s3://warehouse/)
+- Table data stored in RustFS (s3://warehouse/)
 - **This is a production-like pattern** - same architecture as using Polaris with real S3/Azure/GCS
 - OAuth2 authentication configured automatically
 
@@ -175,7 +182,7 @@ The Jupyter environment comes pre-configured with:
 ## Data Persistence
 
 All data is stored locally in the `./data` directory:
-- `./data/minio`: MinIO object storage (Iceberg table data)
+- `./data/rustfs`: RustFS object storage (Iceberg table data)
 - `./data/polaris`: Polaris catalog metadata
 - `./data/trino`: Trino working data
 - `./data/jupyter`: Jupyter user data
@@ -224,8 +231,8 @@ Check if ports are already in use:
 # macOS/Linux
 lsof -i :8888  # Jupyter
 lsof -i :8080  # Trino
-lsof -i :9000  # MinIO API
-lsof -i :9001  # MinIO Console
+lsof -i :9000  # RustFS API
+lsof -i :9001  # RustFS Console
 lsof -i :8181  # Polaris
 ```
 
@@ -276,6 +283,12 @@ If you encounter permission errors with data directories:
 chmod -R 755 data/
 ```
 
+On Linux, the RustFS container runs as user `10001` and needs to own its data directory. If `docker compose logs rustfs` shows `Cannot create /data`, run:
+```bash
+mkdir -p data/rustfs
+sudo chown -R 10001:10001 data/rustfs
+```
+
 ### Reset everything
 
 To start fresh:
@@ -308,14 +321,14 @@ docker compose up -d --build
                                      │
                                      ▼
               ┌───────────────────────────────────────┐
-              │         MinIO (S3-compatible)         │
+              │        RustFS (S3-compatible)         │
               │         (ports 9000/9001)             │
               │      - Bucket: warehouse              │
               │      - Parquet data files             │
               │      - Metadata files                 │
               └───────────────────────────────────────┘
 
-All table data stored in: MinIO s3://warehouse/
+All table data stored in: RustFS s3://warehouse/
 All metadata managed by: Polaris REST catalog
 A single Spark Connect server runs in the Jupyter container; notebooks connect as thin clients
 ```
