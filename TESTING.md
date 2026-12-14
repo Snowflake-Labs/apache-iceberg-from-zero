@@ -57,7 +57,7 @@ python test_notebooks.py
 
 ## Testing Offline JAR Mode
 
-The offline JAR mode allows Spark to use pre-downloaded JARs instead of fetching them from Maven Central at runtime. This is tested by a dedicated CI workflow (`.github/workflows/test-offline-jars.yml`) and can also be run locally.
+The offline JAR mode allows Spark to use pre-downloaded JARs instead of fetching them from Maven Central at runtime. You can test it locally with the steps below.
 
 ### Running Locally
 
@@ -79,7 +79,7 @@ docker compose down -v
 rm -rf jars/
 ```
 
-### What the CI Workflow Checks
+### What These Steps Check
 
 1. `manual-download-dependencies.sh` downloads all expected JARs
 2. The generated `spark-defaults.conf` uses `spark.jars=` (local paths) instead of `spark.jars.packages=`
