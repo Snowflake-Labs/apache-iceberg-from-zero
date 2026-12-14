@@ -36,7 +36,7 @@ fi
 echo "✅ Got token"
 
 # Create catalog with INTERNAL endpoint only (for Docker network)
-# Use the internal MinIO endpoint since all services run in Docker
+# Use the internal RustFS endpoint since all services run in Docker
 echo ""
 echo "📚 Creating Polaris catalog..."
 
@@ -85,6 +85,6 @@ echo "Credentials:"
 echo "  Client ID: root"
 echo "  Client Secret: s3cr3t"
 echo ""
-echo "RustFS: http://localhost:9000"
+echo "RustFS Console: http://localhost:9001/rustfs/console/"
 echo "  Username: admin"
 echo "  Password: password"
