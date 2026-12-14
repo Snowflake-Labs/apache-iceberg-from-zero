@@ -118,10 +118,17 @@ JARS=(
     "com.amazonaws  aws-java-sdk-bundle  ${AWS_SDK_V1_VERSION}"
 )
 
+# Convert a Maven group ID (org.apache.iceberg) to a URL path (org/apache/iceberg).
+# Uses tr instead of ${group//./\/} because macOS /bin/bash 3.2 keeps the
+# backslash in the replacement, producing org\/apache\/iceberg and 404s.
+group_to_path() {
+    printf '%s' "$1" | tr '.' '/'
+}
+
 echo "=== JARs to download ==="
 for entry in "${JARS[@]}"; do
     read -r group artifact version <<< "$entry"
-    group_path="${group//./\/}"
+    group_path="$(group_to_path "$group")"
     echo "  ${MAVEN_CENTRAL}/${group_path}/${artifact}/${version}/${artifact}-${version}.jar"
 done
 echo ""
@@ -130,7 +137,8 @@ mkdir -p "$JARS_DIR"
 
 download_jar() {
     local group="$1" artifact="$2" version="$3"
-    local group_path="${group//./\/}"
+    local group_path
+    group_path="$(group_to_path "$group")"
     local filename="${artifact}-${version}.jar"
     local url="${MAVEN_CENTRAL}/${group_path}/${artifact}/${version}/${filename}"
     local dest="${JARS_DIR}/${filename}"
