@@ -2,9 +2,8 @@ Category	Package	Version	Type	License	License URL	Declared In	Notes
 Docker Image	quay.io/jupyter/pyspark-notebook	spark-4.0.1	Direct	BSD-3-Clause	https://github.com/jupyter/docker-stacks/blob/main/LICENSE	docker-compose.yml	Jupyter + PySpark base image
 Docker Image	apache/polaris	latest	Direct	Apache-2.0	https://github.com/apache/polaris/blob/main/LICENSE	docker-compose.yml	Iceberg REST catalog (incubating)
 Docker Image	trinodb/trino	465	Direct	Apache-2.0	https://github.com/trinodb/trino/blob/master/LICENSE	docker-compose.yml	Trino query engine
-Docker Image	quay.io/minio/minio	latest	Direct	AGPL-3.0	https://github.com/minio/minio/blob/master/LICENSE	docker-compose.yml	S3-compatible object storage
-Docker Image	quay.io/minio/mc	latest	Direct	AGPL-3.0	https://github.com/minio/mc/blob/master/LICENSE	docker-compose.yml	MinIO client (setup only)
-Docker Image	alpine/curl	latest	Direct	MIT	https://github.com/alpine-docker/multi-arch-libs/blob/master/LICENSE	docker-compose.yml	Polaris bootstrap (setup only)
+Docker Image	rustfs/rustfs	1.0.7	Direct	Apache-2.0	https://github.com/rustfs/rustfs/blob/main/LICENSE	docker-compose.yml	S3-compatible object storage
+Docker Image	alpine/curl	latest	Direct	MIT	https://github.com/alpine-docker/multi-arch-libs/blob/master/LICENSE	docker-compose.yml	Polaris bootstrap and RustFS bucket creation (setup only)
 Docker Image	alpine	latest	Direct	MIT	https://gitlab.alpinelinux.org/alpine/aports/-/blob/master/main/alpine-base/APKBUILD	docker-compose.yml	Resource check (setup only)
 Java/Maven	org.apache.iceberg:iceberg-spark-runtime-4.0_2.13	1.10.0	Direct	Apache-2.0	https://github.com/apache/iceberg/blob/main/LICENSE	spark-defaults.conf.template	Iceberg Spark integration (uber-jar)
 Java/Maven	org.apache.iceberg:iceberg-aws-bundle	1.10.0	Direct	Apache-2.0	https://github.com/apache/iceberg/blob/main/LICENSE	spark-defaults.conf.template	Iceberg AWS integrations (uber-jar)
